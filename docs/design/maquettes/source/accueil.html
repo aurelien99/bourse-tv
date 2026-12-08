@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Accueil, maquette</title>
+<link rel="stylesheet" href="commun.css">
+<style>
+  .ticker { font: 600 30px/36px Inter; }
+  .nom { font: 400 23px/28px Inter; color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cours { font: 500 30px/36px Inter; text-align: right; white-space: nowrap; }
+  .heure { font: 500 23px/1 Inter; color: #ccc; white-space: nowrap; }
+  .ligne-carte { position: absolute; inset: 0; padding: 12px 20px; display: grid; grid-template-columns: 1fr 140px 290px; gap: 18px; align-items: center; }
+  .droite { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .bas { display: flex; align-items: center; gap: 12px; }
+  .apercu-titre { font: 600 72px/1 Inter; }
+</style>
+</head>
+<body>
+<div class="ecran" id="e"></div>
+<script src="commun.js"></script>
+<script>
+const e = document.getElementById("e");
+const focusIndex = 0;
+const CARTE_X = 104, CARTE_L = 712, CARTE_H = 96, PAS = 112, Y0 = 258;
+
+function carte(f, i) {
+  const y = Y0 + i * PAS;
+  const droite = f.px == null
+    ? `<div class="droite"><div class="cours" style="font-size:28px">Indisponible</div></div>`
+    : `<div class="droite"><div class="cours">${prix(f.px, f.dev)}</div>
+         <div class="bas"><span class="heure">${f.cloture ? "clôture " + f.cloture : f.heure}</span>${pastille(f.v, 23)}</div></div>`;
+  const courbe = f.px == null ? "<span></span>" : miniCourbe(serie(f.graine, 40, 100, f.v, 0.003), 140, 46, couleur(f.v));
+  return `<div class="carte ${i === focusIndex ? "focus" : ""}" style="left:${CARTE_X}px;top:${y}px;width:${CARTE_L}px;height:${CARTE_H}px">
+    <div class="ligne-carte">
+      <div style="min-width:0"><div class="ticker">${f.s}</div><div class="nom">${f.nom || NB}</div></div>
+      ${courbe}${droite}
+    </div></div>`;
+}
+
+const cartes = FAVORIS.slice(0, 6).map(carte).join("");
+// Septième carte : aperçu de 16 pt, plus fin que la marge intérieure de la carte, donc sans aucun texte.
+const apercu = `<div style="position:absolute;left:${CARTE_X}px;top:${Y0 + 6 * PAS}px;width:${CARTE_L}px;height:16px;overflow:hidden">
+  <div class="carte" style="left:0;top:0;width:${CARTE_L}px;height:${CARTE_H}px"></div></div>
+  <div style="position:absolute;left:80px;top:${Y0 + 6 * PAS - 4}px;width:760px;height:24px;background:linear-gradient(180deg,rgba(0,0,0,0),#000)"></div>`;
+
+const a = FAVORIS[0];
+const intrajour = serie(311, 64, 231.21, 1.25, 0.0022);
+const total = 79;
+const [mn, mx] = bornes(intrajour.concat([231.21]), 0.12);
+const GX = 888, GY = 480, GL = 880, GH = 420;
+const yBase = GY + GH - ((231.21 - mn) / (mx - mn)) * GH;
+const ligne = chemin(intrajour, GX, GY, GL, GH, mn, mx, total);
+const dernierX = GX + (GL * (intrajour.length - 1)) / (total - 1);
+const graduationsY = [232, 233, 234].map((v) => {
+  const y = GY + GH - ((v - mn) / (mx - mn)) * GH;
+  return `<path d="M${GX} ${y}H${GX + GL}" stroke="rgba(255,255,255,.1)" stroke-width="1"/>
+    <text x="${GX + GL + 14}" y="${y + 8}" fill="#ccc" font-size="23" font-family="Inter">${nombre(v, 0)}</text>`;
+}).join("");
+const heures = [["15:30", 0], ["17:00", 18], ["18:30", 36], ["20:00", 54], ["21:30", 72]].map(([h, i]) =>
+  `<text x="${GX + (GL * i) / (total - 1)}" y="${GY + GH + 36}" fill="#ccc" font-size="23" font-family="Inter">${h}</text>`).join("");
+
+e.innerHTML = `
+  <div class="abs" style="left:80px;top:60px;display:flex;align-items:center;gap:24px;width:1760px">
+    <div>
+      <div style="font:600 54px/1.05 Inter">Bourse</div>
+      <div style="font:500 24px/1.3 Inter;color:rgba(255,255,255,.6)">New York ouvert</div>
+      <div style="font:500 23px/1.3 Inter;color:#ccc">Données publiques Yahoo Finance, différées, à titre d’information seulement</div>
+    </div>
+    <div style="display:flex;gap:16px;margin-left:24px">
+      ${bouton("Spectacle", "spectacle", "plein")}${bouton("À propos", "info")}${bouton("Réglages", "reglages")}
+    </div>
+    <div style="margin-left:auto;text-align:right">
+      <div style="font:500 32px/1.1 Inter">20:45</div>
+      <div style="font:500 23px/1.3 Inter;color:#ccc">${JOUR[LANG]}</div>
+    </div>
+  </div>
+  <div class="abs" style="left:80px;top:206px;font:600 28px/1 Inter">Favoris</div>
+  ${cartes}${apercu}
+  <div class="abs" style="left:888px;top:226px;width:952px;display:flex;justify-content:space-between">
+    <div>
+      <div class="apercu-titre">${a.s}</div>
+      <div style="font:400 32px/1.3 Inter;color:rgba(255,255,255,.8);margin-top:6px">${a.nom}</div>
+      <div style="font:500 24px/1.3 Inter;color:#ccc">NASDAQ · USD · Ouvert</div>
+    </div>
+    <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+      <div style="font:500 64px/1 Inter">${prix(a.px, a.dev)}</div>
+      <div style="display:flex;gap:12px;align-items:center">${pastille(a.v, 24)}<span style="font:500 24px/1 Inter;color:rgba(255,255,255,.6)">Aujourd’hui</span></div>
+      <div style="font:500 23px/1 Inter;color:#ccc">Cours de ${a.heure}</div>
+    </div>
+  </div>
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080">
+    <defs><linearGradient id="aire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${couleur(a.v)}" stop-opacity=".28"/><stop offset="1" stop-color="${couleur(a.v)}" stop-opacity="0"/></linearGradient></defs>
+    ${graduationsY}
+    <path d="${ligne} L${dernierX} ${GY + GH} L${GX} ${GY + GH} Z" fill="url(#aire)"/>
+    <path d="M${GX} ${yBase}H${GX + GL}" stroke="rgba(255,255,255,.8)" stroke-width="2.5" stroke-dasharray="10 8"/>
+    <path d="${ligne}" fill="none" stroke="${couleur(a.v)}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M${GX} ${GY + GH}H${GX + GL}" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>
+    ${heures}
+  </svg>
+  <div class="abs aide" style="left:80px;top:982px;font:500 23px/1 Inter">Clic pour ouvrir${NB}${NB}·${NB}${NB}Appui long pour monter, descendre ou supprimer${NB}${NB}·${NB}${NB}Menu quitte l’application</div>`;
+
+if (PALETTE === "bleu-orange") {
+  noteMaquette("Palette hausse/baisse : bleu-orange (Réglages). Flèche et signe restent affichés.", "left:888px;top:1026px;padding:4px 14px");
+}
+filigrane();
+</script>
+</body>
+</html>

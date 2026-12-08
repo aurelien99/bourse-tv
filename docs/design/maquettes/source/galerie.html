@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Galerie des spectacles, maquette</title>
+<link rel="stylesheet" href="commun.css">
+<style>
+  .art { position: absolute; left: 0; top: 0; width: 400px; height: 150px; border-radius: 16px 16px 0 0; overflow: hidden; }
+  .titre-tuile { position: absolute; left: 20px; top: 168px; font: 600 30px/40px Inter; white-space: nowrap; }
+  .etiquette { position: absolute; font: 600 23px/1 Inter; padding: 7px 12px; border-radius: 8px; white-space: nowrap; }
+  .etiquette.dernier { right: 16px; top: 174px; background: #3a3a3c; }
+</style>
+</head>
+<body>
+<div class="ecran" id="e"></div>
+<script src="commun.js"></script>
+<script>
+const HA = couleur(1), BA = couleur(-1);
+
+// Vignettes schématiques : aucun chiffre, aucun texte, seulement la forme de chaque spectacle.
+const ART = {
+  constellation: () => {
+    const r = alea(12);
+    const pts = Array.from({ length: 15 }, (_, i) => [30 + r() * 340, 20 + r() * 110, 3 + r() * 9, r() > 0.3 ? 1 : -1]);
+    return `<rect width="400" height="150" fill="#05070d"/>` + pts.map(([x, y, t, s]) => s > 0
+      ? `<circle cx="${x}" cy="${y}" r="${t}" fill="${HA}"/>`
+      : `<circle cx="${x}" cy="${y}" r="${t - 1}" fill="#05070d" stroke="${BA}" stroke-width="2.5"/>`).join("");
+  },
+  match: () => `<rect width="400" height="150" fill="#0c0c0e"/>
+    <rect x="22" y="26" width="166" height="104" rx="12" fill="#1a1a1d" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
+    <rect x="212" y="26" width="166" height="104" rx="12" fill="#121214" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>
+    <rect x="34" y="16" width="64" height="18" rx="9" fill="#fff"/>
+    ${fleche(1, 56, HA, 3).replace("<svg", '<svg x="77" y="52"')}${fleche(-1, 56, BA, 3).replace("<svg", '<svg x="267" y="52"')}`,
+  horizon: () => {
+    const v = serie(5, 40, 100, 1.1, 0.004);
+    return `<rect width="400" height="150" fill="#000"/><path d="M20 92H380" stroke="#fff" stroke-opacity=".5" stroke-dasharray="6 6"/>
+      <path d="${chemin(v, 20, 26, 360, 100, ...bornes(v))}" fill="none" stroke="${HA}" stroke-width="3"/>`;
+  },
+  projecteur: () => `<rect width="400" height="150" fill="#000"/><rect x="100" y="38" width="200" height="40" rx="8" fill="#fff"/>
+    <rect x="140" y="92" width="120" height="22" rx="6" fill="${HA}"/>`,
+  diaporama: () => {
+    const v = serie(8, 30, 100, -0.8, 0.004);
+    return `<rect width="400" height="150" fill="#000"/><rect x="340" y="22" width="80" height="106" rx="10" fill="#161618"/>
+      <rect x="40" y="22" width="280" height="106" rx="10" fill="#1c1c1e"/><rect x="58" y="36" width="90" height="14" rx="4" fill="#fff"/>
+      <path d="${chemin(v, 58, 62, 244, 52, ...bornes(v))}" fill="none" stroke="${BA}" stroke-width="2.5"/>`;
+  },
+  mosaique: () => `<rect width="400" height="150" fill="#000"/>` + Array.from({ length: 6 }, (_, i) => {
+    const x = 22 + (i % 3) * 122, y = 16 + Math.floor(i / 3) * 62, s = [1, -1, 1, 1, -1, 1][i];
+    const v = serie(20 + i, 20, 100, s, 0.006);
+    return `<rect x="${x}" y="${y}" width="112" height="54" rx="8" fill="#1c1c1e"/>
+      <path d="${chemin(v, x + 10, y + 12, 92, 30, ...bornes(v))}" fill="none" stroke="${s > 0 ? HA : BA}" stroke-width="2"/>`;
+  }).join(""),
+  ruban: () => `<rect width="400" height="150" fill="#000"/><rect y="50" width="400" height="50" fill="#161618"/>` + Array.from({ length: 4 }, (_, i) => {
+    const x = -40 + i * 130, s = [1, -1, 1, -1][i];
+    return `<rect x="${x}" y="62" width="44" height="12" rx="3" fill="#fff"/><rect x="${x + 52}" y="62" width="34" height="12" rx="3" fill="${s > 0 ? HA : BA}"/>
+      <rect x="${x}" y="80" width="86" height="8" rx="3" fill="#fff" opacity=".35"/>`;
+  }).join(""),
+  bougies: () => {
+    const r = alea(31);
+    let p = 70;
+    const b = Array.from({ length: 12 }, (_, i) => {
+      const o = p, c = Math.max(34, Math.min(116, p + (r() - 0.5) * 44)), haut = Math.min(o, c) - 8 - r() * 12, bas = Math.max(o, c) + 8 + r() * 12;
+      p = c;
+      const x = 30 + i * 29, col = c < o ? HA : BA;
+      return `<path d="M${x + 8} ${haut}V${bas}" stroke="${col}" stroke-width="2.5"/><rect x="${x}" y="${Math.min(o, c)}" width="16" height="${Math.max(4, Math.abs(c - o))}" fill="${col}"/>`;
+    }).join("");
+    return `<rect width="400" height="150" fill="#000"/><path d="M14 74H386" stroke="#fff" stroke-opacity=".45" stroke-dasharray="5 6"/>${b}`;
+  },
+  orbite: () => `<rect width="400" height="150" fill="#000"/><ellipse cx="200" cy="75" rx="150" ry="48" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/>` +
+    [0, 1, 2, 3, 4, 5].map((k) => {
+      const a = k * 1.047 + 0.3;
+      return `<circle cx="${200 + 150 * Math.cos(a)}" cy="${75 + 48 * Math.sin(a)}" r="8" fill="${k % 3 ? HA : BA}"/>`;
+    }).join(""),
+  balance: () => `<rect width="400" height="150" fill="#000"/><path d="M200 14V136" stroke="#fff" stroke-opacity=".35"/>` +
+    [0, 1, 2, 3].map((k) => `<rect x="${190 - (40 + k * 34)}" y="${22 + k * 28}" width="${40 + k * 34}" height="18" rx="4" fill="${BA}"/>
+      <rect x="210" y="${22 + k * 28}" width="${150 - k * 34}" height="18" rx="4" fill="${HA}"/>`).join(""),
+  aleatoire: () => `<rect width="400" height="150" fill="#000"/>
+    <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M140 52h28c20 0 30 46 54 46h34M140 98h28c20 0 30-46 54-46h34"/><path d="M244 40l12 12-12 12M244 86l12 12-12 12"/></g>`,
+};
+
+// Ordre de la galerie : les deux nouveaux en tête, puis les huit existants, Aléatoire en dernier (GalleryEntry.order).
+const ENTREES = [
+  ["La Constellation", "constellation"], ["Le Match", "match"], ["Horizon", "horizon"], ["Projecteur", "projecteur"],
+  ["Diaporama", "diaporama"], ["Mosaïque", "mosaique"], ["Ruban", "ruban"], ["Bougies", "bougies"],
+  ["Orbite", "orbite"], ["Balance", "balance"], ["Aléatoire", "aleatoire"],
+];
+const DERNIER = 2;
+const X0 = 100, Y0 = 200, L = 400, Ht = 228, EH = 40, EV = 36;
+
+const tuiles = ENTREES.map(([titre, art], i) => {
+  const x = X0 + (i % 4) * (L + EH), y = Y0 + Math.floor(i / 4) * (Ht + EV);
+  return `<div class="carte ${i === DERNIER ? "focus" : ""}" style="left:${x}px;top:${y}px;width:${L}px;height:${Ht}px">
+    <svg class="art" width="400" height="150" aria-hidden="true">${ART[art]()}</svg>
+    <span class="titre-tuile">${titre}</span>
+    ${i === DERNIER ? `<span class="etiquette dernier">Dernier spectacle</span>` : ""}
+  </div>`;
+}).join("");
+
+document.getElementById("e").innerHTML = `
+  <div class="abs" style="left:80px;top:60px;display:flex;align-items:center;gap:28px">
+    ${bouton("Accueil", "accueil")}
+    <div style="font:600 54px/1 Inter">Spectacles</div>
+  </div>
+  <div class="abs" style="left:80px;top:142px;font:500 25px/1.3 Inter;color:#ddd">Horizon${NB}${NB}·${NB}${NB}Une valeur à la fois${NB}: nom, cours et courbe du jour, puis fondu vers la suivante.</div>
+  ${tuiles}
+  <div class="abs aide" style="left:80px;right:80px;top:982px;display:flex;justify-content:space-between;font:500 23px/1 Inter">
+    <span>Clic${NB}: lancer le spectacle${NB}${NB}·${NB}${NB}Menu revient à l’accueil</span>
+  </div>`;
+noteMaquette("Focus à l’arrivée" + NB + ": dernier spectacle utilisé.", "right:80px;top:76px;padding:8px 14px");
+filigrane();
+</script>
+</body>
+</html>

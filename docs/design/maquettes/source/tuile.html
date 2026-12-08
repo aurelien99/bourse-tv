@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tuile Top Shelf, maquette</title>
+<link rel="stylesheet" href="commun.css">
+<style>
+  body { overflow: hidden; }
+  .tuile { position: relative; overflow: hidden; }
+  .filigrane { font-size: 17px !important; padding: 4px 10px !important; top: 8px !important; right: 8px !important; white-space: normal !important; max-width: 300px; text-align: right; line-height: 1.25 !important; }
+  body.affiche .filigrane { max-width: none; left: 8px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="ecran tuile" id="t"></div>
+<script src="commun.js"></script>
+<script>
+// Tailles « Actual size » de la HIG Top Shelf, en points. Le rendu se fait à l’échelle 2 (@2x).
+const FORMES = {
+  "16-9": { l: 908, h: 512, f: FAVORIS[5], marge: [64, 48] },
+  "carre": { l: 608, h: 608, f: FAVORIS[0], marge: [56, 56] },
+  "affiche": { l: 404, h: 608, f: FAVORIS[4], marge: [40, 92] },
+};
+const F = FORMES[P.get("forme") || "16-9"];
+const { l, h } = F;
+const f = P.has("i") ? FAVORIS[Number(P.get("i"))] : F.f;
+const [mx, my] = F.marge;
+const t = document.getElementById("t");
+document.body.classList.add(P.get("forme") || "16-9");
+t.style.width = l + "px";
+t.style.height = h + "px";
+
+// Cours de clôture seulement : pas de courbe intrajournalière, la mer est étale au niveau de la clôture.
+const courbe = f.cloture ? Array(60).fill(100 * (1 + f.v / 100)) : serie(f.graine + 900, 60, 100, f.v, 0.0018);
+const [bMin, bMax] = f.cloture ? [100 - Math.abs(f.v) * 1.6, 100 + Math.abs(f.v) * 1.6] : bornes(courbe.concat([100]), 0.3);
+const zoneH = h * 0.24, zoneY = h - Math.round(my * 0.8) - 28 - 30 - zoneH;
+const surface = chemin(courbe, 0, zoneY, l, zoneH, bMin, bMax, courbe.length);
+const yRef = zoneY + zoneH - ((100 - bMin) / (bMax - bMin)) * zoneH;
+const fraicheur = f.cloture ? `clôture du ${f.cloture}` : `cours de ${f.heure}`;
+// Par défaut, ni prix ni niveau (HIG Top Shelf : « Avoid showing advertisements or prices »). `prix=1` : alternative documentée.
+const AVEC_PRIX = P.get("prix") === "1";
+const second = f.lieu || f.nom;
+const etroit = l < 500;
+const grand = etroit ? 64 : 84;
+
+t.innerHTML = `
+  <svg class="abs" style="left:0;top:0" width="${l}" height="${h}">
+    <defs>
+      <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1630"/><stop offset="1" stop-color="#1d3354"/></linearGradient>
+      <linearGradient id="eau" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5a7e"/><stop offset="1" stop-color="#081526"/></linearGradient>
+    </defs>
+    <rect width="${l}" height="${h}" fill="url(#ciel)"/>
+    <path d="${surface} L${l} ${h} L0 ${h} Z" fill="url(#eau)"/>
+    <path d="M0 ${yRef}H${l}" stroke="rgba(255,255,255,.55)" stroke-width="2" stroke-dasharray="8 7"/>
+    <path d="${surface}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  </svg>
+  <div class="abs" style="left:${mx}px;top:${my}px;right:${mx}px">
+    <div style="font:600 ${etroit ? 40 : 44}px/1.1 Inter">${f.court}</div>
+    <div style="font:500 28px/1.3 Inter;color:#e6e6e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${second}</div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:${etroit ? 14 : 10}px">
+      ${fleche(f.v, Math.round(grand * 0.8), couleur(f.v), 3.2)}
+      <span style="font:600 ${grand}px/1 Inter;letter-spacing:-1px">${pourcent(f.v)}</span>
+    </div>
+    ${AVEC_PRIX ? `<div style="font:500 32px/1.3 Inter;margin-top:10px">${prix(f.px, f.dev)}</div>` : ""}
+    <div style="font:500 28px/1.3 Inter;color:#e6e6e6;margin-top:${AVEC_PRIX ? 0 : 10}px">${fraicheur}</div>
+  </div>
+  <div class="abs" style="left:${mx}px;right:${mx}px;bottom:${Math.round(my * 0.8)}px;font:500 ${etroit ? 20 : 28}px/1.2 Inter;color:#fff;text-shadow:0 1px 6px #000">Données publiques Yahoo Finance, différées, à titre d’information seulement</div>`;
+if (P.get("filigrane") !== "0") filigrane();
+</script>
+</body>
+</html>

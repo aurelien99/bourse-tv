@@ -1,0 +1,134 @@
+/* Maquettes Bourse TV. 1 px CSS = 1 pt tvOS en 1920×1080. Police de maquette : Inter (l’app utilise la police système). */
+:root {
+  --fond: #000;
+  --texte: #fff;
+  --aide: #ccc;
+  --discret: rgba(255, 255, 255, 0.55);
+  --carte: #161618;
+  --carte-focus: #2c2c2e;
+  --hausse: #30d158;
+  --baisse: #ff453a;
+  --hausse-fond: #107634;
+  --baisse-fond: #b02020;
+  --neutre-fond: #545458;
+}
+
+body[data-palette="bleu-orange"] {
+  --hausse: #409cff;
+  --baisse: #ff9f0a;
+  --hausse-fond: #0a5ac2;
+  --baisse-fond: #a64b00;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: "Inter", "Noto Sans", sans-serif;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  overflow: hidden;
+}
+
+.ecran {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+}
+
+.abs { position: absolute; }
+
+.filigrane {
+  position: absolute;
+  top: 10px;
+  right: 20px;
+  z-index: 100;
+  font: 600 24px/1 "Inter", sans-serif;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.78);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 10px;
+  padding: 8px 14px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.note-maquette {
+  position: absolute;
+  z-index: 90;
+  font: 500 23px/1.3 "Inter", sans-serif;
+  color: #fff;
+  background: rgba(20, 20, 24, 0.86);
+  border: 2px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 10px;
+  padding: 10px 16px;
+}
+
+/* Commandes et navigation : approximation de Liquid Glass (couche fonctionnelle seulement). */
+.verre {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 66px;
+  padding: 0 28px;
+  border-radius: 999px;
+  font: 600 28px/1 "Inter", sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.09));
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.38), inset 0 -10px 18px rgba(0, 0, 0, 0.18), 0 10px 26px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(22px) saturate(170%);
+}
+.verre.plein {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.3));
+  border-color: rgba(255, 255, 255, 0.6);
+}
+.verre.focus {
+  transform: scale(1.08);
+  background: #f5f5f7;
+  color: #000;
+  border-color: #fff;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+.verre svg { flex: none; }
+.verre.petit { height: 56px; padding: 0 20px; font-size: 26px; }
+
+/* Couche de contenu : matériau standard opaque, pas de Liquid Glass. */
+.carte {
+  position: absolute;
+  background: var(--carte);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+}
+.carte.focus {
+  background: var(--carte-focus);
+  transform: scale(1.05);
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
+  z-index: 5;
+}
+
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+.pastille.hausse { background: var(--hausse-fond); }
+.pastille.baisse { background: var(--baisse-fond); }
+.pastille.neutre { background: var(--neutre-fond); }
+
+.aide { color: var(--aide); }
+.discret { color: var(--discret); }
+.nowrap { white-space: nowrap; }
+
+/* Japonais : Inter n’a pas de glyphes japonais, Noto Sans CJK JP prend le relais. */
+html[lang="ja"] .ecran,
+html[lang="ja"] .ecran * { font-family: "Inter", "Noto Sans CJK JP", sans-serif !important; }

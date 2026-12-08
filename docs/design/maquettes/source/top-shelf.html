@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Top Shelf, maquette</title>
+<link rel="stylesheet" href="commun.css">
+<style>
+  .vignette { position: absolute; overflow: hidden; border-radius: 14px; }
+  .vignette iframe { border: 0; width: 908px; height: 512px; transform-origin: 0 0; }
+  .systeme { position: absolute; border: 2px dashed rgba(255,255,255,.4); border-radius: 22px; color: rgba(255,255,255,.7); font: 500 23px/1.3 Inter; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .section { position: absolute; font: 600 29px/1 Inter; color: #ddd; }
+</style>
+</head>
+<body>
+<div class="ecran" id="e"></div>
+<script src="commun.js"></script>
+<script>
+// Rangée par sections en 16:9 : 782×440 pt non focalisée, 852×479 pt focalisée, image source 908×512 pt.
+function vignette(i, x, y, focalisee) {
+  const [l, h] = focalisee ? [852, 479] : [782, 440];
+  const echelle = l / 908;
+  return `<div class="vignette" style="left:${x}px;top:${y}px;width:${l}px;height:${h}px;${focalisee ? "box-shadow:0 30px 60px rgba(0,0,0,.7);outline:3px solid rgba(255,255,255,.9);outline-offset:-1px" : "opacity:.85"}">
+    <iframe src="tuile.html?forme=16-9&i=${i}&filigrane=0" style="transform:scale(${echelle})"></iframe></div>`;
+}
+
+const Y = 150;
+const icones = Array.from({ length: 6 }, (_, i) => {
+  const x = 150 + i * 280;
+  const f = i === 0;
+  return `<div class="systeme" style="left:${x - (f ? 12 : 0)}px;top:${f ? 778 : 790}px;width:${f ? 264 : 240}px;height:${f ? 158 : 144}px;${f ? "border-color:#fff;border-width:3px" : ""}">${f ? "Icône de l’app<br>(à venir, non dessinée)" : "Autre app"}</div>`;
+}).join("");
+
+document.getElementById("e").innerHTML = `
+  <div class="abs" style="inset:0;background:linear-gradient(180deg,#14161c 0%,#0a0a0c 62%,#000 100%)"></div>
+  <div class="section" style="left:90px;top:${Y - 48}px">Marchés</div>
+  <div class="section" style="left:1830px;top:${Y - 48}px">Favoris</div>
+  ${vignette(5, 90, Y, true)}
+  ${vignette(4, 990, Y + 20, false)}
+  ${vignette(0, 1830, Y + 20, false)}
+  <div class="abs" style="left:90px;top:${Y + 479 + 22}px;width:852px;text-align:center;font:500 29px/1.3 Inter">CAC 40 · clôture du 01/12</div>
+  <div class="systeme" style="left:80px;top:752px;width:1760px;height:236px;align-items:flex-end;justify-content:flex-end;padding:10px 20px;border-color:rgba(255,255,255,.22)">Dock tvOS (système, non dessiné)</div>
+  ${icones}`;
+noteMaquette(`Rangée par sections · 16:9 · sans prix ni niveau<br>782×440 pt, 852×479 pt avec le focus<br>Libellé sous la tuile${NB}: affiché par le système · système en pointillés`, "left:990px;top:632px;padding:8px 16px;white-space:nowrap");
+filigrane();
+</script>
+</body>
+</html>

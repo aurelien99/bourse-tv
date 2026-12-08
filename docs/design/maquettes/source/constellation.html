@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Constellation, maquette</title>
+<link rel="stylesheet" href="commun.css">
+</head>
+<body>
+<div class="ecran" id="e"></div>
+<script src="commun.js"></script>
+<script>
+// Composition du CAC 40 reprise de Presets.swift (consultée le 28/11/2026).
+// Regroupement par secteur, tailles et variations : exemples, pas des données réelles.
+const SECTEURS = [
+  { nom: "Luxe et consommation", c: [400, 560], v: [["LVMH", 11, 1.4], ["Hermès", 9, 0.9], ["L’Oréal", 7, 0.6], ["EssilorLuxottica", 4.5, 0.3], ["Kering", 1.6, -1.8], ["Pernod Ricard", 1.8, -0.7], ["Danone", 2.6, 0.4], ["Carrefour", 0.9, 0.2], ["Accor", 0.8, 1.1]] },
+  { nom: "Industrie", c: [1000, 475], v: [["Airbus", 6.5, 2.3], ["Schneider Electric", 6, 1.2], ["Safran", 4.8, 1.7], ["Vinci", 3.5, 0.5], ["Saint-Gobain", 2.4, 0.8], ["Thales", 2, 2.9], ["Legrand", 1.6, 0.3], ["Michelin", 1.4, -0.4], ["Bouygues", 0.9, 0], ["Eiffage", 0.8, 0.6], ["Bureau Veritas", 0.7, 0.2]] },
+  { nom: "Automobile", c: [1590, 380], v: [["Stellantis", 1.9, -2.6], ["Renault", 0.9, -1.4]] },
+  { nom: "Finance", c: [1560, 650], v: [["BNP Paribas", 4, 0.7], ["AXA", 4.2, 0.4], ["Crédit Agricole", 1.9, 0.9], ["Société Générale", 1.5, 1.6], ["Euronext", 0.7, -0.3]] },
+  { nom: "Énergie et services", c: [700, 850], v: [["TotalEnergies", 7, -0.9], ["Engie", 2.1, 0.3], ["Veolia", 1.2, -0.2]] },
+  { nom: "Santé", c: [230, 870], v: [["Sanofi", 6.4, -0.5], ["Eurofins Scientific", 0.6, 1.3]] },
+  { nom: "Technologies et médias", c: [1190, 800], v: [["Dassault Systèmes", 2.2, -1.1], ["Capgemini", 1.5, 0.8], ["STMicroelectronics", 1.3, 3.4], ["Orange", 1.8, 0.1], ["Publicis", 1.4, 0.5]] },
+  { nom: "Matériaux", c: [1740, 900], v: [["Air Liquide", 4.4, 0.2], ["ArcelorMittal", 1.1, -1.9]] },
+  { nom: "Immobilier", c: [1430, 905], v: [["Unibail-Rodamco-Westfield", 0.7, 1.2]] },
+];
+
+const toutes = SECTEURS.flatMap((s) => s.v);
+const hausses = toutes.filter((x) => x[2] > 0).length;
+const baisses = toutes.filter((x) => x[2] < 0).length;
+const stables = toutes.length - hausses - baisses;
+const H_ = couleur(1), B_ = couleur(-1);
+
+function etoile(x, y, poids, v) {
+  // Surface proportionnelle à la part de capitalisation, au-dessus d’un plancher de 7 pt de rayon.
+  const r = Math.sqrt(49 + 72 * poids);
+  const eclat = Math.min(Math.abs(v), 3) / 3;
+  const c = v > 0 ? H_ : v < 0 ? B_ : "#9a9a9e";
+  const halo = `<circle cx="${x}" cy="${y}" r="${(r * (1.5 + 2.4 * eclat)).toFixed(1)}" fill="url(#h${v > 0 ? "h" : v < 0 ? "b" : "n"})" opacity="${(0.25 + 0.75 * eclat).toFixed(2)}"/>`;
+  const corps = v > 0
+    ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`
+    : v < 0
+      ? `<circle cx="${x}" cy="${y}" r="${r - 2.5}" fill="#05070d" stroke="${c}" stroke-width="5"/>`
+      : `<circle cx="${x}" cy="${y}" r="${Math.min(r, 9)}" fill="none" stroke="${c}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="3" fill="${c}"/>`;
+  return { svg: halo + corps, r };
+}
+
+let traits = "", astres = "", etiquettes = "";
+for (const s of SECTEURS) {
+  const tri = [...s.v].sort((a, b) => b[1] - a[1]);
+  const pos = tri.map((_, k) => {
+    const rayon = k ? 40 + 52 * Math.sqrt(k) : 0;
+    const angle = k * 2.39996 + 0.6;
+    return [s.c[0] + rayon * Math.cos(angle) * 1.4, s.c[1] + rayon * Math.sin(angle) * 0.78];
+  });
+  pos.forEach((p, k) => {
+    if (!k) return;
+    let j = 0, d = Infinity;
+    for (let i = 0; i < k; i++) {
+      const dd = Math.hypot(p[0] - pos[i][0], p[1] - pos[i][1]);
+      if (dd < d) { d = dd; j = i; }
+    }
+    traits += `<path d="M${pos[j][0].toFixed(1)} ${pos[j][1].toFixed(1)}L${p[0].toFixed(1)} ${p[1].toFixed(1)}" stroke="rgba(255,255,255,.3)" stroke-width="1.6"/>`;
+  });
+  tri.forEach(([nom, poids, v], k) => {
+    const [x, y] = pos[k];
+    const et = etoile(x, y, poids, v);
+    astres += et.svg;
+    if (k === 0) {
+      etiquettes += `<text x="${x.toFixed(0)}" y="${(y + et.r + 32).toFixed(0)}" text-anchor="middle" fill="#fff" fill-opacity=".92" font-size="23" font-family="Inter" font-weight="500" paint-order="stroke" stroke="#05070d" stroke-width="6">${nom}</text>`;
+    }
+  });
+  const haut = Math.min(...pos.map((p) => p[1])) - 44;
+  etiquettes += `<text x="${s.c[0]}" y="${haut.toFixed(0)}" text-anchor="middle" fill="#d6d9e4" font-size="25" font-family="Inter" font-weight="600" letter-spacing=".5">${s.nom}</text>`;
+}
+
+const poussiere = Array.from({ length: 120 }, (_, i) => {
+  const r = alea(3000 + i);
+  return `<circle cx="${(r() * 1920).toFixed(0)}" cy="${(r() * 1080).toFixed(0)}" r="${(0.6 + r()).toFixed(1)}" fill="#fff" opacity="${(0.08 + r() * 0.18).toFixed(2)}"/>`;
+}).join("");
+
+const legende = (type, texte) => {
+  const c = type === "h" ? `<circle cx="14" cy="14" r="11" fill="${H_}"/>` : type === "b" ? `<circle cx="14" cy="14" r="9" fill="none" stroke="${B_}" stroke-width="4.5"/>` : `<circle cx="14" cy="14" r="8" fill="none" stroke="#9a9a9e" stroke-width="3"/><circle cx="14" cy="14" r="3" fill="#9a9a9e"/>`;
+  return `<span style="display:inline-flex;align-items:center;gap:10px"><svg width="28" height="28">${c}</svg>${texte}</span>`;
+};
+
+document.getElementById("e").innerHTML = `
+  <svg class="abs" style="left:0;top:0" width="1920" height="1080">
+    <defs>
+      <radialGradient id="fond" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#0b1022"/><stop offset="1" stop-color="#000"/></radialGradient>
+      <radialGradient id="hh"><stop offset="0" stop-color="${H_}" stop-opacity=".55"/><stop offset="1" stop-color="${H_}" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hb"><stop offset="0" stop-color="${B_}" stop-opacity=".5"/><stop offset="1" stop-color="${B_}" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hn"><stop offset="0" stop-color="#9a9a9e" stop-opacity=".3"/><stop offset="1" stop-color="#9a9a9e" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#fond)"/>
+    ${poussiere}${traits}${astres}${etiquettes}
+  </svg>
+  <div class="abs" style="left:80px;top:64px">
+    <div style="font:500 29px/1.2 Inter;color:#ccc">La Constellation</div>
+    <div style="font:600 48px/1.15 Inter">CAC 40</div>
+    <div style="display:flex;gap:30px;font:500 30px/1.3 Inter;margin-top:8px">
+      ${legende("h", hausses + " en hausse")}${legende("b", baisses + " en baisse")}${legende("n", stables + " stable")}
+    </div>
+    <div style="font:500 25px/1.4 Inter;color:#ddd;margin-top:6px">Cours de clôture du 01/12</div>
+  </div>
+  <div class="abs" style="right:80px;top:70px;text-align:right">
+    <div style="font:500 44px/1.1 Inter">20:45</div>
+    <div style="font:500 25px/1.3 Inter;color:#ccc">${JOUR[LANG]}</div>
+  </div>
+  <div class="abs aide" style="left:80px;right:80px;top:990px;display:flex;justify-content:space-between;font:500 23px/1 Inter">
+    <span class="nowrap">Données publiques Yahoo Finance, différées, à titre d’information seulement${NB}${NB}·${NB}${NB}Taille${NB}: capitalisation</span><span class="nowrap">Éclat${NB}: variation du jour${NB}${NB}·${NB}${NB}Clic${NB}: valeurs exactes</span>
+  </div>`;
+filigrane();
+</script>
+</body>
+</html>

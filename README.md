@@ -22,7 +22,7 @@ A Next.js preview of the interface lives at the root of the repo (`app/`, `compo
 
 ## Status
 
-Work in progress. This code comes from a draft pull request that has not been built with Xcode yet. Expect rough edges.
+The app has been built with Xcode and its 100 tests pass. It is not published on the App Store yet.
 
 ## Data
 
@@ -75,7 +75,7 @@ Pour compiler l’app native, ouvre `appletv/Bourse.xcodeproj` avec Xcode et lan
 
 Les cours viennent des adresses publiques de Yahoo Finance, sans clé d’API. Ils sont différés, donnés à titre d’information seulement et ne constituent pas un conseil en investissement. Bourse TV n’est ni affiliée à Yahoo, ni approuvée par Yahoo.
 
-Projet en cours : ce code vient d’une PR brouillon, pas encore compilée sous Xcode.
+L’app a été compilée avec Xcode et ses 100 tests passent. Elle n’est pas encore publiée sur l’App Store.
 
 Vibe codé par un papa solo avec Grok Bot et Grok Build.
 
